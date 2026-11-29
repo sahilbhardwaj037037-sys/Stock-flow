@@ -24,6 +24,7 @@ OGSTOCKFLOW/
 ├── main.py                  # App entry point, window centering, and --test-db CLI check
 ├── config.py                # Local MySQL credentials (git-ignored)
 ├── config.example.py        # Template config file to copy to config.py
+├── setup_database.py        # Cross-platform script to initialize stockflow_db from schema.sql
 ├── db.py                    # MySQL connection, parameterized queries, and transactions
 ├── auth.py                  # Password hashing (PBKDF2) and user registration/login
 ├── master_data.py           # CRUD for products, categories, and suppliers
@@ -51,32 +52,76 @@ OGSTOCKFLOW/
 
 ## Setup Instructions
 
-1. **Create and activate a virtual environment, then install dependencies:**
+### Prerequisites
+- **Python 3.10+** (includes Tkinter; on macOS, download from [python.org](https://www.python.org/downloads/) or install via Homebrew; on Windows, check **"Add python.exe to PATH"** during installation).
+- **MySQL Server 8.0+** (running locally on `localhost:3306`).
+
+---
+
+### macOS Setup
+
+1. **Clone the repository and enter the project folder:**
+   ```zsh
+   git clone https://github.com/sahilbhardwaj037037-sys/Stock-flow.git
+   cd Stock-flow
+   ```
+
+2. **Create and activate a virtual environment, then install dependencies:**
    ```zsh
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
    ```
 
-2. **Initialize the MySQL database (`stockflow_db`):**
-   ```zsh
-   mysql -u root -p < schema.sql
-   ```
-
 3. **Configure database credentials:**
    ```zsh
    cp config.example.py config.py
    ```
-   Open `config.py` and set `DB_CONFIG["password"]` to your local MySQL password (leave `""` if your local `root` user has no password).
+   Open `config.py` and set `DB_CONFIG["password"]` to your MySQL password (use `""` if your local `root` user has no password).
 
-4. **Test the database connection:**
+4. **Set up the database (`stockflow_db`):**
    ```zsh
-   python3 main.py --test-db
+   python3 setup_database.py
    ```
 
-5. **Run Stock Flow:**
+5. **Test the connection and run Stock Flow:**
    ```zsh
+   python3 main.py --test-db
    python3 main.py
+   ```
+
+---
+
+### Windows Setup (Command Prompt / PowerShell)
+
+1. **Clone the repository and enter the project folder:**
+   ```bat
+   git clone https://github.com/sahilbhardwaj037037-sys/Stock-flow.git
+   cd Stock-flow
+   ```
+
+2. **Create and activate a virtual environment, then install dependencies:**
+   ```bat
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+
+3. **Configure database credentials:**
+   ```bat
+   copy config.example.py config.py
+   ```
+   Open `config.py` and set `DB_CONFIG["password"]` to your MySQL password.
+
+4. **Set up the database (`stockflow_db`):**
+   ```bat
+   python setup_database.py
+   ```
+
+5. **Test the connection and run Stock Flow:**
+   ```bat
+   python main.py --test-db
+   python main.py
    ```
 
 ---
