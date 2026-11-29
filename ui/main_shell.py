@@ -5,13 +5,11 @@ Provides the left sidebar navigation and switches pages inside the same window.
 
 import tkinter as tk
 
-from config import APP_NAME, APP_TAGLINE
 from theme import (
     COLORS,
-    FONT_BODY,
     FONT_BODY_BOLD,
+    FONT_HEADING,
     FONT_SMALL,
-    FONT_TITLE,
     SPACING,
     ThemedButton,
 )
@@ -19,6 +17,7 @@ from ui.animations import AnimationTracker
 from ui.categories_view import CategoriesView
 from ui.dashboard_view import DashboardView
 from ui.history_view import HistoryView
+from ui.logo_helper import load_logo_image
 from ui.products_view import ProductsView
 from ui.stock_view import StockView
 from ui.suppliers_view import SuppliersView
@@ -58,28 +57,29 @@ class MainShell(tk.Frame):
         # Subtle vertical divider between sidebar and content
         tk.Frame(self, bg=COLORS["border"], width=1).pack(side="left", fill="y")
 
-        # Sidebar header
-        brand = tk.Frame(sidebar, bg=COLORS["card"], padx=SPACING["md"], pady=SPACING["lg"])
+        # Sidebar header (large logo centered, no separate name/tagline text)
+        brand = tk.Frame(sidebar, bg=COLORS["card"], padx=SPACING["md"], pady=SPACING["md"])
         brand.pack(fill="x")
-        tk.Label(
-            brand,
-            text=APP_NAME,
-            bg=COLORS["card"],
-            fg=COLORS["primary"],
-            font=FONT_TITLE,
-            anchor="w",
-        ).pack(fill="x")
-        tk.Label(
-            brand,
-            text=APP_TAGLINE,
-            bg=COLORS["card"],
-            fg=COLORS["muted"],
-            font=FONT_SMALL,
-            anchor="w",
-        ).pack(fill="x")
+
+        self._sidebar_logo = load_logo_image("logo_sidebar.png", fallback="logo_trimmed.png")
+        if self._sidebar_logo is not None:
+            tk.Label(
+                brand,
+                image=self._sidebar_logo,
+                bg=COLORS["card"],
+            ).pack(anchor="center")
+        else:
+            tk.Label(
+                brand,
+                text="Stock Flow",
+                bg=COLORS["card"],
+                fg=COLORS["primary"],
+                font=FONT_HEADING,
+                anchor="center",
+            ).pack(fill="x")
 
         tk.Frame(sidebar, bg=COLORS["border"], height=1).pack(
-            fill="x", padx=SPACING["md"], pady=(0, SPACING["md"])
+            fill="x", padx=SPACING["md"], pady=(0, SPACING["sm"])
         )
 
         # Navigation buttons + sliding active indicator
@@ -93,7 +93,7 @@ class MainShell(tk.Frame):
                 variant="sidebar",
                 anchor="w",
                 padx=14,
-                pady=10,
+                pady=8,
                 command=lambda k=key: self.switch_page(k),
             )
             btn.pack(fill="x", pady=2)

@@ -11,6 +11,7 @@ from db import test_connection
 from theme import apply_theme
 from ui.animations import fade_in_window
 from ui.auth_view import AuthView
+from ui.logo_helper import load_logo_image
 from ui.main_shell import MainShell
 
 
@@ -39,6 +40,13 @@ class StockFlowApp:
         self.root = root
         self.root.title(APP_NAME)
         apply_theme(self.root)
+
+        self._icon_img = load_logo_image("logo_icon.png", fallback="logo_trimmed.png")
+        if self._icon_img is not None:
+            try:
+                self.root.iconphoto(True, self._icon_img)
+            except tk.TclError:
+                pass
 
         self.active_view = None
         self.show_auth()

@@ -8,18 +8,16 @@ import tkinter as tk
 from tkinter import ttk
 
 from auth import authenticate_user, register_user
-from config import APP_NAME, APP_TAGLINE
 from theme import (
     COLORS,
     FONT_BODY,
     FONT_BODY_BOLD,
     FONT_HEADING,
     FONT_SMALL,
-    FONT_SUBHEADING,
-    FONT_TITLE,
     SPACING,
     ThemedButton,
 )
+from ui.logo_helper import load_logo_image
 
 
 class AuthView(tk.Frame):
@@ -47,52 +45,31 @@ class AuthView(tk.Frame):
         )
         card.pack(fill="both", expand=True)
 
-        # Left panel: Teal welcome panel
-        left_panel = tk.Frame(card, bg=COLORS["primary"], width=340)
+        # Left panel: Light theme surface so every detail of the logo is crisp
+        left_bg = "#EEF6F5"
+        left_panel = tk.Frame(card, bg=left_bg, width=340)
         left_panel.pack(side="left", fill="y")
         left_panel.pack_propagate(False)
 
-        left_inner = tk.Frame(left_panel, bg=COLORS["primary"], padx=SPACING["xl"], pady=SPACING["xl"])
-        left_inner.place(relx=0, rely=0.5, anchor="w", relwidth=1.0)
+        # Subtle teal accent strip on the left edge and border on the right
+        tk.Frame(left_panel, bg=COLORS["primary"], width=5).pack(side="left", fill="y")
+        tk.Frame(left_panel, bg=COLORS["border"], width=1).pack(side="right", fill="y")
 
-        tk.Label(
-            left_inner,
-            text=APP_NAME,
-            bg=COLORS["primary"],
-            fg="#FFFFFF",
-            font=(FONT_TITLE[0], 26, "bold"),
-            anchor="w",
-        ).pack(fill="x")
-
-        tk.Label(
-            left_inner,
-            text=APP_TAGLINE,
-            bg=COLORS["primary"],
-            fg="#CCFBF1",
-            font=FONT_SUBHEADING,
-            anchor="w",
-        ).pack(fill="x", pady=(SPACING["xs"], SPACING["lg"]))
-
-        tk.Frame(left_inner, bg=COLORS["accent"], height=2).pack(
-            fill="x", pady=(0, SPACING["lg"])
-        )
-
-        highlights = [
-            "Real-time stock level tracking",
-            "Low-stock reorder alerts",
-            "Supplier & category organization",
-            "Clean IN / OUT audit history",
-        ]
-        for item in highlights:
+        self._logo_img = load_logo_image("logo_login.png", fallback="logo_trimmed.png")
+        if self._logo_img is not None:
             tk.Label(
-                left_inner,
-                text=f"•  {item}",
-                bg=COLORS["primary"],
-                fg="#E2E8F0",
-                font=FONT_BODY,
-                anchor="w",
-                justify="left",
-            ).pack(fill="x", pady=SPACING["xs"])
+                left_panel,
+                image=self._logo_img,
+                bg=left_bg,
+            ).place(relx=0.5, rely=0.5, anchor="center")
+        else:
+            tk.Label(
+                left_panel,
+                text="Stock Flow",
+                bg=left_bg,
+                fg=COLORS["primary"],
+                font=FONT_HEADING,
+            ).place(relx=0.5, rely=0.5, anchor="center")
 
         # Right panel: Viewport that clips sliding Login & Signup frames
         self.viewport = tk.Frame(card, bg=COLORS["card"], width=self.PANEL_WIDTH)
