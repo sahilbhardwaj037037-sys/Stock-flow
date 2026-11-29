@@ -1,0 +1,127 @@
+"""
+Database helper module for Stock Flow.
+Provides connection management, parameterized queries, and transaction support.
+"""
+
+import mysql.connector
+from mysql.connector import Error
+
+from config import DB_CONFIG
+
+
+class DatabaseError(Exception):
+    """Friendly exception raised when a database operation fails."""
+
+
+def get_connection():
+    """Create and return a new MySQL connection using DB_CONFIG."""
+    try:
+        conn = mysql.connector.connect(**DB_CONFIG)
+        return conn
+    except Error as err:
+        raise DatabaseError(
+            f"Unable to connect to MySQL ({DB_CONFIG['database']}): {err.msg}"
+        ) from err
+
+
+def test_connection():
+    """
+    Test the database connection without raising an exception.
+    Returns (True, message) on success or (False, friendly_error) on failure.
+    """
+    conn = None
+    try:
+        conn = get_connection()
+        if conn.is_connected():
+            return True, f"Connected to '{DB_CONFIG['database']}' successfully."
+        return False, "Connection could not be established."
+    except DatabaseError as err:
+        return False, str(err)
+    finally:
+        if conn is not None and conn.is_connected():
+            conn.close()
+
+
+def fetch_all(query, params=None):
+    """Run a parameterized SELECT query and return all matching rows as dicts."""
+    conn = None
+    cursor = None
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(query, params or ())
+        return cursor.fetchall()
+    except Error as err:
+        raise DatabaseError(f"Failed to fetch records: {err.msg}") from err
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None and conn.is_connected():
+            conn.close()
+
+
+def fetch_one(query, params=None):
+    """Run a parameterized SELECT query and return a single row as a dict (or None)."""
+    conn = None
+    cursor = None
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(query, params or ())
+        return cursor.fetchone()
+    except Error as err:
+        raise DatabaseError(f"Failed to fetch record: {err.msg}") from err
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None and conn.is_connected():
+            conn.close()
+
+
+def execute_query(query, params=None):
+    """
+    Run a single parameterized INSERT, UPDATE, or DELETE query.
+    Commits on success and rolls back on error. Returns lastrowid.
+    """
+    conn = None
+    cursor = None
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute(query, params or ())
+        conn.commit()
+        return cursor.lastrowid
+    except Error as err:
+        if conn is not None:
+            conn.rollback()
+        raise DatabaseError(f"Database write failed: {err.msg}") from err
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None and conn.is_connected():
+            conn.close()
+
+
+def execute_transaction(operations):
+    """
+    Execute multiple (query, params) steps in a single atomic transaction.
+    If any step fails, all changes are rolled back.
+    """
+    conn = None
+    cursor = None
+    try:
+        conn = get_connection()
+        conn.start_transaction()
+        cursor = conn.cursor()
+        for query, params in operations:
+            cursor.execute(query, params or ())
+        conn.commit()
+    except Error as err:
+        if conn is not None:
+            conn.rollback()
+        raise DatabaseError(f"Transaction failed and was rolled back: {err.msg}") from err
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None and conn.is_connected():
+            conn.close()
