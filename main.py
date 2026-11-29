@@ -10,7 +10,7 @@ from config import APP_NAME
 from db import test_connection
 from theme import apply_theme
 from ui.auth_view import AuthView
-from ui.main_placeholder import MainPlaceholderView
+from ui.main_shell import MainShell
 
 
 def run_connection_check() -> int:
@@ -32,12 +32,11 @@ def center_window(root: tk.Tk, width: int, height: int) -> None:
 
 
 class StockFlowApp:
-    """Main application controller managing Auth and Main views."""
+    """Main application controller managing Auth and MainShell views."""
 
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title(APP_NAME)
-        self.root.resizable(False, False)
         apply_theme(self.root)
 
         self.active_view = None
@@ -51,6 +50,8 @@ class StockFlowApp:
     def show_auth(self) -> None:
         self._clear_view()
         self.root.title(APP_NAME)
+        self.root.minsize(780, 480)
+        self.root.resizable(False, False)
         center_window(self.root, 780, 480)
         self.active_view = AuthView(self.root, on_login_success=self.show_main)
         self.active_view.pack(fill="both", expand=True)
@@ -58,8 +59,10 @@ class StockFlowApp:
     def show_main(self, user: dict) -> None:
         self._clear_view()
         self.root.title(f"{APP_NAME} — {user['full_name']}")
-        center_window(self.root, 600, 340)
-        self.active_view = MainPlaceholderView(
+        self.root.resizable(True, True)
+        self.root.minsize(980, 620)
+        center_window(self.root, 1140, 700)
+        self.active_view = MainShell(
             self.root, user=user, on_logout=self.show_auth
         )
         self.active_view.pack(fill="both", expand=True)

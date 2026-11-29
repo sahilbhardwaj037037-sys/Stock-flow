@@ -44,7 +44,7 @@ SPACING = {
 class ThemedButton(tk.Frame):
     """
     Reusable cross-platform button built with Frame + Label so custom colors
-    (white text on teal) render reliably on macOS, Windows, and Linux.
+    render reliably on macOS (light & dark mode), Windows, and Linux.
     Supports hover, keyboard focus ring, and Enter/Space activation.
     """
 
@@ -64,6 +64,16 @@ class ThemedButton(tk.Frame):
             "hover": "#B91C1C",
             "fg": "#FFFFFF",
         },
+        "sidebar": {
+            "bg": COLORS["card"],
+            "hover": COLORS["bg"],
+            "fg": COLORS["text"],
+        },
+        "sidebar_active": {
+            "bg": COLORS["primary"],
+            "hover": COLORS["hover"],
+            "fg": "#FFFFFF",
+        },
     }
 
     def __init__(
@@ -75,15 +85,16 @@ class ThemedButton(tk.Frame):
         padx: int = 20,
         pady: int = 10,
         font=FONT_BODY_BOLD,
+        anchor: str = "center",
     ):
+        self._command = command
+        self._enabled = True
+        self._variant = variant
         palette = self.VARIANTS.get(variant, self.VARIANTS["primary"])
         self._bg = palette["bg"]
         self._hover_bg = palette["hover"]
         self._fg = palette["fg"]
-        self._command = command
-        self._enabled = True
 
-        # Outer frame provides a clean 2px focus ring without shifting layout
         parent_bg = master.cget("bg") if "bg" in master.keys() else COLORS["card"]
         super().__init__(
             master,
@@ -104,17 +115,16 @@ class ThemedButton(tk.Frame):
             font=font,
             padx=padx,
             pady=pady,
+            anchor=anchor,
             cursor="hand2",
         )
         self.label.pack(fill="both", expand=True)
 
-        # Mouse hover and click bindings on both Frame and Label
         for widget in (self, self.label):
             widget.bind("<Enter>", self._on_enter)
             widget.bind("<Leave>", self._on_leave)
             widget.bind("<Button-1>", self._on_click)
 
-        # Keyboard focus and Enter / Space activation
         self.bind("<FocusIn>", self._on_focus_in)
         self.bind("<FocusOut>", self._on_focus_out)
         self.bind("<Return>", self._on_key_activate)
@@ -150,6 +160,16 @@ class ThemedButton(tk.Frame):
         """Update the button label text."""
         self.label.configure(text=text)
 
+    def set_variant(self, variant: str) -> None:
+        """Switch button visual variant (e.g. 'sidebar' <-> 'sidebar_active')."""
+        self._variant = variant
+        palette = self.VARIANTS.get(variant, self.VARIANTS["primary"])
+        self._bg = palette["bg"]
+        self._hover_bg = palette["hover"]
+        self._fg = palette["fg"]
+        if self._enabled:
+            self.label.configure(bg=self._bg, fg=self._fg)
+
     def set_enabled(self, enabled: bool) -> None:
         """Enable or disable the button."""
         self._enabled = enabled
@@ -162,18 +182,25 @@ class ThemedButton(tk.Frame):
 
 
 def apply_theme(root: tk.Tk) -> ttk.Style:
-    """Configure global ttk styles and root window background."""
+    """
+    Configure global ttk styles and root window background.
+    Explicitly sets light-surface and dark-text colors so widgets stay
+    readable on macOS in both Light and Dark system appearance.
+    """
     root.configure(bg=COLORS["bg"])
 
+    # Ensure Combobox dropdown listboxes stay dark-on-white in macOS Dark Mode
+    root.option_add("*TCombobox*Listbox.background", "#FFFFFF")
+    root.option_add("*TCombobox*Listbox.foreground", COLORS["text"])
+    root.option_add("*TCombobox*Listbox.selectBackground", COLORS["primary"])
+    root.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
+
     style = ttk.Style(root)
-    # 'clam' allows consistent custom field colors across macOS/Windows/Linux
     style.theme_use("clam")
 
-    # Frames
+    # Frames & Labels
     style.configure("TFrame", background=COLORS["bg"])
     style.configure("Card.TFrame", background=COLORS["card"], relief="flat")
-
-    # Labels
     style.configure(
         "TLabel",
         background=COLORS["bg"],
@@ -199,14 +226,60 @@ def apply_theme(root: tk.Tk) -> ttk.Style:
         font=FONT_SMALL,
     )
 
-    # Entry fields (explicit dark text on white background for macOS Dark Mode)
+    # Entry & Combobox (explicit colors for macOS Dark Mode readability)
     style.configure(
         "TEntry",
         fieldbackground="#FFFFFF",
         foreground=COLORS["text"],
         insertcolor=COLORS["text"],
         bordercolor=COLORS["border"],
+        lightcolor=COLORS["accent"],
+        darkcolor=COLORS["border"],
         padding=8,
+    )
+    style.configure(
+        "TCombobox",
+        fieldbackground="#FFFFFF",
+        background="#FFFFFF",
+        foreground=COLORS["text"],
+        arrowcolor=COLORS["text"],
+        bordercolor=COLORS["border"],
+        padding=6,
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", "#FFFFFF")],
+        foreground=[("readonly", COLORS["text"])],
+        selectbackground=[("readonly", "#FFFFFF")],
+        selectforeground=[("readonly", COLORS["text"])],
+    )
+
+    # Treeview tables
+    style.configure(
+        "Treeview",
+        background="#FFFFFF",
+        fieldbackground="#FFFFFF",
+        foreground=COLORS["text"],
+        rowheight=32,
+        bordercolor=COLORS["border"],
+        font=FONT_BODY,
+    )
+    style.configure(
+        "Treeview.Heading",
+        background=COLORS["bg"],
+        foreground=COLORS["text"],
+        font=FONT_BODY_BOLD,
+        relief="flat",
+        padding=(8, 8),
+    )
+    style.map(
+        "Treeview.Heading",
+        background=[("active", COLORS["border"])],
+    )
+    style.map(
+        "Treeview",
+        background=[("selected", COLORS["primary"])],
+        foreground=[("selected", "#FFFFFF")],
     )
 
     return style
