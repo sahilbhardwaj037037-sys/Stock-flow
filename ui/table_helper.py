@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from theme import COLORS
+from ui.scroll_helper import enable_scrolling
 
 
 def create_table(
@@ -73,6 +74,8 @@ def create_table(
     for col_id, heading, width, anchor in columns:
         tree.heading(col_id, text=heading, command=lambda c=col_id: sort_by(c))
         tree.column(col_id, width=width, minwidth=60, anchor=anchor)
+
+    enable_scrolling(tree, vertical=True, horizontal=True)
 
     return wrapper, tree
 

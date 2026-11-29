@@ -16,8 +16,10 @@ from theme import (
     ThemedButton,
 )
 from ui.categories_view import CategoriesView
-from ui.placeholder_views import PlaceholderPage
+from ui.dashboard_view import DashboardView
+from ui.history_view import HistoryView
 from ui.products_view import ProductsView
+from ui.stock_view import StockView
 from ui.suppliers_view import SuppliersView
 
 
@@ -42,7 +44,7 @@ class MainShell(tk.Frame):
         self.active_key: str | None = None
 
         self._build_layout()
-        self.switch_page("products")
+        self.switch_page("dashboard")
 
     def _build_layout(self) -> None:
         # Left sidebar
@@ -129,27 +131,12 @@ class MainShell(tk.Frame):
         self.content.pack(side="right", fill="both", expand=True)
 
         # Build pages inside the same window
-        self.pages["dashboard"] = PlaceholderPage(
-            self.content,
-            "Dashboard",
-            "Overview of stock value, low-stock alerts, and recent activity.",
-            "Dashboard KPIs & alerts will be added in Step 5.",
-        )
+        self.pages["dashboard"] = DashboardView(self.content)
         self.pages["products"] = ProductsView(self.content)
         self.pages["categories"] = CategoriesView(self.content)
         self.pages["suppliers"] = SuppliersView(self.content)
-        self.pages["stock"] = PlaceholderPage(
-            self.content,
-            "Stock In/Out",
-            "Record incoming shipments and outgoing stock adjustments.",
-            "Stock In/Out transactions will be added in Step 4.",
-        )
-        self.pages["history"] = PlaceholderPage(
-            self.content,
-            "History",
-            "Full audit log of all stock movements.",
-            "Transaction history & CSV export will be added in Step 4/5.",
-        )
+        self.pages["stock"] = StockView(self.content, user=self.user)
+        self.pages["history"] = HistoryView(self.content)
 
     def switch_page(self, key: str) -> None:
         """Highlight the active sidebar button and display the selected page."""

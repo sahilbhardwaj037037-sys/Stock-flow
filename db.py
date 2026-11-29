@@ -125,3 +125,37 @@ def execute_transaction(operations):
             cursor.close()
         if conn is not None and conn.is_connected():
             conn.close()
+
+
+def run_transaction(callback):
+    """
+    Run a callback(cursor) inside an atomic MySQL transaction.
+    Useful when a transaction needs SELECT ... FOR UPDATE before writing.
+    Commits if callback returns normally; rolls back on any exception.
+    """
+    conn = None
+    cursor = None
+    try:
+        conn = get_connection()
+        conn.start_transaction()
+        cursor = conn.cursor(dictionary=True)
+        result = callback(cursor)
+        conn.commit()
+        return result
+    except DatabaseError:
+        if conn is not None:
+            conn.rollback()
+        raise
+    except Error as err:
+        if conn is not None:
+            conn.rollback()
+        raise DatabaseError(f"Transaction failed and was rolled back: {err.msg}") from err
+    except Exception:
+        if conn is not None:
+            conn.rollback()
+        raise
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None and conn.is_connected():
+            conn.close()

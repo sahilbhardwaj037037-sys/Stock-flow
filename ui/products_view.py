@@ -250,8 +250,8 @@ class ProductsView(tk.Frame):
             side="left"
         )
 
-        # Filter & Search bar
-        filter_bar = tk.Frame(
+        # Filter & Search bar (wraps onto a second row if space is limited)
+        self.filter_bar = tk.Frame(
             self,
             bg=COLORS["card"],
             highlightbackground=COLORS["border"],
@@ -259,35 +259,41 @@ class ProductsView(tk.Frame):
             padx=SPACING["md"],
             pady=SPACING["sm"],
         )
-        filter_bar.pack(fill="x", pady=(0, SPACING["md"]))
+        self.filter_bar.pack(fill="x", pady=(0, SPACING["md"]))
 
+        g_search = tk.Frame(self.filter_bar, bg=COLORS["card"])
         tk.Label(
-            filter_bar, text="Search:", bg=COLORS["card"], fg=COLORS["text"], font=FONT_BODY_BOLD
+            g_search, text="Search:", bg=COLORS["card"], fg=COLORS["text"], font=FONT_BODY_BOLD
         ).pack(side="left")
         self.search_var = tk.StringVar()
-        search_entry = ttk.Entry(filter_bar, textvariable=self.search_var, font=FONT_BODY, width=28)
-        search_entry.pack(side="left", padx=(SPACING["sm"], SPACING["md"]))
+        search_entry = ttk.Entry(g_search, textvariable=self.search_var, font=FONT_BODY, width=26)
+        search_entry.pack(side="left", padx=(SPACING["sm"], 0))
         search_entry.bind("<Return>", lambda _e: self._load_products())
         search_entry.bind("<KeyRelease>", lambda _e: self._load_products())
 
+        g_cat = tk.Frame(self.filter_bar, bg=COLORS["card"])
         tk.Label(
-            filter_bar, text="Category:", bg=COLORS["card"], fg=COLORS["text"], font=FONT_BODY_BOLD
+            g_cat, text="Category:", bg=COLORS["card"], fg=COLORS["text"], font=FONT_BODY_BOLD
         ).pack(side="left")
         self.cat_filter_var = tk.StringVar(value="All Categories")
         self.cat_combo = ttk.Combobox(
-            filter_bar,
+            g_cat,
             textvariable=self.cat_filter_var,
             values=["All Categories"],
             state="readonly",
             font=FONT_BODY,
             width=20,
         )
-        self.cat_combo.pack(side="left", padx=(SPACING["sm"], SPACING["md"]))
+        self.cat_combo.pack(side="left", padx=(SPACING["sm"], 0))
         self.cat_combo.bind("<<ComboboxSelected>>", lambda _e: self._load_products())
 
+        g_reset = tk.Frame(self.filter_bar, bg=COLORS["card"])
         ThemedButton(
-            filter_bar, text="Reset", variant="secondary", padx=14, pady=6, command=self._reset_filters
-        ).pack(side="right")
+            g_reset, text="Reset", variant="secondary", padx=16, pady=7, command=self._reset_filters
+        ).pack(side="left")
+
+        self._filter_groups = [g_search, g_cat, g_reset]
+        self.filter_bar.bind("<Configure>", self._reflow_filters)
 
         columns = [
             ("id", "ID", 55, "center"),
@@ -304,6 +310,29 @@ class ProductsView(tk.Frame):
         )
         table_wrap.pack(fill="both", expand=True)
         self.tree.bind("<Double-1>", lambda _e: self._open_edit())
+
+    def _reflow_filters(self, event=None) -> None:
+        """Wrap filter groups onto additional rows when horizontal space is limited."""
+        avail_w = (event.width if event else self.filter_bar.winfo_width()) - (SPACING["md"] * 2)
+        if avail_w <= 1:
+            return
+        row, col, used_w = 0, 0, 0
+        gap = SPACING["md"]
+        for grp in self._filter_groups:
+            gw = grp.winfo_reqwidth()
+            if col > 0 and used_w + gap + gw > avail_w:
+                row += 1
+                col = 0
+                used_w = 0
+            grp.grid(
+                row=row,
+                column=col,
+                sticky="w",
+                padx=(0, gap),
+                pady=(0 if row == 0 else SPACING["xs"], 0),
+            )
+            used_w += (gap if col > 0 else 0) + gw
+            col += 1
 
     def _reset_filters(self) -> None:
         self.search_var.set("")
