@@ -6,7 +6,7 @@ and click-to-sort column headers.
 import tkinter as tk
 from tkinter import ttk
 
-from theme import COLORS
+from theme import COLORS, FONT_BODY
 from ui.scroll_helper import enable_scrolling
 
 
@@ -77,13 +77,32 @@ def create_table(
 
     enable_scrolling(tree, vertical=True, horizontal=True)
 
+    # Empty-state overlay label (shown when populate_table receives 0 rows)
+    tree._empty_label = tk.Label(
+        wrapper,
+        text="",
+        bg="#FFFFFF",
+        fg=COLORS["muted"],
+        font=FONT_BODY,
+    )
+
     return wrapper, tree
 
 
-def populate_table(tree: ttk.Treeview, rows: list[tuple]) -> None:
-    """Clear a Treeview and insert rows with alternating row tags."""
+def populate_table(
+    tree: ttk.Treeview, rows: list[tuple], empty_message: str = "No records found."
+) -> None:
+    """Clear a Treeview and insert rows with alternating row tags or an empty-state message."""
     for item in tree.get_children():
         tree.delete(item)
+    empty_lbl = getattr(tree, "_empty_label", None)
+    if not rows:
+        if empty_lbl is not None:
+            empty_lbl.configure(text=empty_message)
+            empty_lbl.place(relx=0.5, rely=0.5, anchor="center")
+        return
+    if empty_lbl is not None:
+        empty_lbl.place_forget()
     for index, values in enumerate(rows):
         tag = "even" if index % 2 == 0 else "odd"
         tree.insert("", "end", values=values, tags=(tag,))

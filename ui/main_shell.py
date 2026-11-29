@@ -15,6 +15,7 @@ from theme import (
     SPACING,
     ThemedButton,
 )
+from ui.animations import AnimationTracker
 from ui.categories_view import CategoriesView
 from ui.dashboard_view import DashboardView
 from ui.history_view import HistoryView
@@ -42,6 +43,8 @@ class MainShell(tk.Frame):
         self.nav_buttons: dict[str, ThemedButton] = {}
         self.pages: dict[str, tk.Frame] = {}
         self.active_key: str | None = None
+        self.anim = AnimationTracker(self)
+        self._indicator_y: float | None = None
 
         self._build_layout()
         self.switch_page("dashboard")
@@ -79,13 +82,13 @@ class MainShell(tk.Frame):
             fill="x", padx=SPACING["md"], pady=(0, SPACING["md"])
         )
 
-        # Navigation buttons
-        nav_frame = tk.Frame(sidebar, bg=COLORS["card"], padx=SPACING["sm"])
-        nav_frame.pack(fill="x")
+        # Navigation buttons + sliding active indicator
+        self.nav_frame = tk.Frame(sidebar, bg=COLORS["card"], padx=SPACING["sm"])
+        self.nav_frame.pack(fill="x")
 
         for key, label in self.NAV_ITEMS:
             btn = ThemedButton(
-                nav_frame,
+                self.nav_frame,
                 text=label,
                 variant="sidebar",
                 anchor="w",
@@ -95,6 +98,8 @@ class MainShell(tk.Frame):
             )
             btn.pack(fill="x", pady=2)
             self.nav_buttons[key] = btn
+
+        self.indicator = tk.Frame(self.nav_frame, bg=COLORS["accent"], width=4)
 
         # Bottom user info + Logout button
         bottom = tk.Frame(sidebar, bg=COLORS["card"], padx=SPACING["md"], pady=SPACING["md"])
@@ -123,7 +128,7 @@ class MainShell(tk.Frame):
             bottom,
             text="Logout",
             variant="secondary",
-            command=self.on_logout,
+            command=self._handle_logout,
         ).pack(fill="x")
 
         # Right content area
@@ -138,10 +143,53 @@ class MainShell(tk.Frame):
         self.pages["stock"] = StockView(self.content, user=self.user)
         self.pages["history"] = HistoryView(self.content)
 
+    def _cancel_all_animations(self) -> None:
+        self.anim.cancel_all()
+        for page in self.pages.values():
+            anim = getattr(page, "anim", None)
+            if anim is not None:
+                anim.cancel_all()
+
+    def _handle_logout(self) -> None:
+        self._cancel_all_animations()
+        self.on_logout()
+
+    def _slide_indicator_to(self, key: str) -> None:
+        btn = self.nav_buttons.get(key)
+        if btn is None:
+            return
+        self.nav_frame.update_idletasks()
+        target_y = btn.winfo_y() + 4
+        target_h = max(20, btn.winfo_height() - 8)
+        if self._indicator_y is None:
+            self._indicator_y = float(target_y)
+            self.indicator.place(x=0, y=target_y, width=4, height=target_h)
+            self.indicator.lift()
+            return
+
+        start_y = self._indicator_y
+        if abs(target_y - start_y) < 1:
+            self.indicator.place(x=0, y=target_y, width=4, height=target_h)
+            return
+
+        steps = 10
+        def tick(step: int) -> None:
+            t = 1.0 - (1.0 - step / steps) ** 3
+            cur_y = start_y + (target_y - start_y) * t
+            self._indicator_y = cur_y
+            self.indicator.place(x=0, y=int(round(cur_y)), width=4, height=target_h)
+            self.indicator.lift()
+            if step < steps:
+                self.anim.schedule(16, lambda: tick(step + 1))
+
+        tick(1)
+
     def switch_page(self, key: str) -> None:
         """Highlight the active sidebar button and display the selected page."""
         if key not in self.pages:
             return
+
+        self._cancel_all_animations()
 
         if self.active_key and self.active_key in self.pages:
             self.pages[self.active_key].pack_forget()
@@ -149,6 +197,7 @@ class MainShell(tk.Frame):
 
         self.active_key = key
         self.nav_buttons[key].set_variant("sidebar_active")
+        self._slide_indicator_to(key)
         page = self.pages[key]
         page.pack(fill="both", expand=True)
 

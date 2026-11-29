@@ -20,6 +20,7 @@ from theme import (
     SPACING,
     ThemedButton,
 )
+from ui.animations import show_toast
 from ui.table_helper import create_table, populate_table
 
 
@@ -113,6 +114,7 @@ class HistoryView(tk.Frame):
         date_entry = ttk.Entry(g_date, textvariable=self.date_var, font=FONT_BODY, width=12)
         date_entry.pack(side="left", padx=(SPACING["xs"], 0))
         date_entry.bind("<Return>", lambda _e: self._load_transactions())
+        date_entry.bind("<Escape>", lambda _e: self._reset_filters())
 
         g_btns = tk.Frame(self.filter_bar, bg=COLORS["card"])
         ThemedButton(
@@ -210,7 +212,9 @@ class HistoryView(tk.Frame):
                     r["note"],
                 )
             )
-        populate_table(self.tree, rows)
+        populate_table(
+            self.tree, rows, empty_message="No transactions match the selected filters."
+        )
 
     def _handle_export(self) -> None:
         if not self._current_rows:
@@ -229,4 +233,4 @@ class HistoryView(tk.Frame):
         if not ok:
             messagebox.showerror("Export Failed", msg, parent=self)
             return
-        messagebox.showinfo("Export Complete", msg, parent=self)
+        show_toast(self, msg, kind="success")

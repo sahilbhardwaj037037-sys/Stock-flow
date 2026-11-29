@@ -22,6 +22,7 @@ from theme import (
     SPACING,
     ThemedButton,
 )
+from ui.animations import show_toast
 from ui.table_helper import create_table, populate_table
 
 
@@ -161,7 +162,7 @@ class CategoriesView(tk.Frame):
             messagebox.showerror("Database Error", data, parent=self)
             return
         rows = [(r["id"], r["name"], r["product_count"]) for r in data]
-        populate_table(self.tree, rows)
+        populate_table(self.tree, rows, empty_message="No categories yet. Click '+ Add Category' to create one.")
 
     def _selected_row(self):
         sel = self.tree.selection()
@@ -175,6 +176,7 @@ class CategoriesView(tk.Frame):
             ok, res = create_category(name)
             if ok:
                 self.refresh()
+                show_toast(self, f"Category '{name.strip()}' added.", kind="success")
                 return True, ""
             return False, res
 
@@ -190,6 +192,7 @@ class CategoriesView(tk.Frame):
             ok, msg = update_category(cat_id, name)
             if ok:
                 self.refresh()
+                show_toast(self, f"Category '{name.strip()}' updated.", kind="success")
                 return True, ""
             return False, msg
 
@@ -211,3 +214,4 @@ class CategoriesView(tk.Frame):
             messagebox.showwarning("Cannot Delete Category", msg, parent=self)
             return
         self.refresh()
+        show_toast(self, f"Category '{name}' deleted.", kind="info")

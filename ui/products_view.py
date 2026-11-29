@@ -24,6 +24,7 @@ from theme import (
     SPACING,
     ThemedButton,
 )
+from ui.animations import show_toast
 from ui.table_helper import create_table, populate_table
 
 
@@ -270,6 +271,7 @@ class ProductsView(tk.Frame):
         search_entry.pack(side="left", padx=(SPACING["sm"], 0))
         search_entry.bind("<Return>", lambda _e: self._load_products())
         search_entry.bind("<KeyRelease>", lambda _e: self._load_products())
+        search_entry.bind("<Escape>", lambda _e: self._reset_filters())
 
         g_cat = tk.Frame(self.filter_bar, bg=COLORS["card"])
         tk.Label(
@@ -371,7 +373,9 @@ class ProductsView(tk.Frame):
             )
             for r in data
         ]
-        populate_table(self.tree, rows)
+        populate_table(
+            self.tree, rows, empty_message="No active products match your search/filter."
+        )
 
     def _selected_product(self):
         sel = self.tree.selection()
@@ -392,6 +396,7 @@ class ProductsView(tk.Frame):
             ok, res = create_product(sku, name, cat_id, sup_id, price_str, reorder_str)
             if ok:
                 self.refresh()
+                show_toast(self, f"Product '{name.strip()}' added.", kind="success")
                 return True, ""
             return False, res
 
@@ -413,6 +418,7 @@ class ProductsView(tk.Frame):
             )
             if ok:
                 self.refresh()
+                show_toast(self, f"Product '{name.strip()}' updated.", kind="success")
                 return True, ""
             return False, msg
 
@@ -434,3 +440,4 @@ class ProductsView(tk.Frame):
             messagebox.showerror("Database Error", msg, parent=self)
             return
         self.refresh()
+        show_toast(self, f"Product '{product['name']}' archived.", kind="info")

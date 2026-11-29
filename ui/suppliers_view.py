@@ -22,6 +22,7 @@ from theme import (
     SPACING,
     ThemedButton,
 )
+from ui.animations import show_toast
 from ui.table_helper import create_table, populate_table
 
 
@@ -185,7 +186,7 @@ class SuppliersView(tk.Frame):
             (r["id"], r["name"], r["phone"], r["email"], r["address"], r["product_count"])
             for r in data
         ]
-        populate_table(self.tree, rows)
+        populate_table(self.tree, rows, empty_message="No suppliers yet. Click '+ Add Supplier' to create one.")
 
     def _selected_row(self):
         sel = self.tree.selection()
@@ -199,6 +200,7 @@ class SuppliersView(tk.Frame):
             ok, res = create_supplier(name, phone, email, address)
             if ok:
                 self.refresh()
+                show_toast(self, f"Supplier '{name.strip()}' added.", kind="success")
                 return True, ""
             return False, res
 
@@ -220,6 +222,7 @@ class SuppliersView(tk.Frame):
             ok, msg = update_supplier(sup_id, name, phone, email, address)
             if ok:
                 self.refresh()
+                show_toast(self, f"Supplier '{name.strip()}' updated.", kind="success")
                 return True, ""
             return False, msg
 
@@ -241,3 +244,4 @@ class SuppliersView(tk.Frame):
             messagebox.showwarning("Cannot Delete Supplier", msg, parent=self)
             return
         self.refresh()
+        show_toast(self, f"Supplier '{name}' deleted.", kind="info")

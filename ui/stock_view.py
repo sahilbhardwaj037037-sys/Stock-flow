@@ -19,6 +19,7 @@ from theme import (
     SPACING,
     ThemedButton,
 )
+from ui.animations import show_toast
 
 
 class StockView(tk.Frame):
@@ -131,6 +132,7 @@ class StockView(tk.Frame):
         qty_entry = ttk.Entry(card, textvariable=self.qty_var, font=FONT_BODY)
         qty_entry.pack(fill="x", pady=(SPACING["xs"], SPACING["sm"]))
         qty_entry.bind("<Return>", lambda _e: self._handle_submit())
+        qty_entry.bind("<Escape>", lambda _e: self._clear_inputs())
 
         # Note
         tk.Label(
@@ -140,6 +142,7 @@ class StockView(tk.Frame):
         note_entry = ttk.Entry(card, textvariable=self.note_var, font=FONT_BODY)
         note_entry.pack(fill="x", pady=(SPACING["xs"], SPACING["sm"]))
         note_entry.bind("<Return>", lambda _e: self._handle_submit())
+        note_entry.bind("<Escape>", lambda _e: self._clear_inputs())
 
         # Feedback message
         self.feedback_var = tk.StringVar()
@@ -161,6 +164,11 @@ class StockView(tk.Frame):
             variant="primary",
             command=self._handle_submit,
         ).pack(anchor="w")
+
+    def _clear_inputs(self) -> None:
+        self.qty_var.set("")
+        self.note_var.set("")
+        self.feedback_var.set("")
 
     def _set_type(self, move_type: str) -> None:
         self.move_type = move_type
@@ -223,12 +231,13 @@ class StockView(tk.Frame):
         if not ok:
             self.feedback_label.configure(fg=COLORS["danger"])
             self.feedback_var.set(result)
+            show_toast(self, result, kind="error")
             return
 
         self.qty_var.set("")
         self.note_var.set("")
+        msg = f"Updated '{result['product_name']}' — new stock: {result['new_quantity']} unit(s)."
         self.feedback_label.configure(fg=COLORS["success"])
-        self.feedback_var.set(
-            f"Updated '{result['product_name']}' — new stock: {result['new_quantity']} unit(s)."
-        )
+        self.feedback_var.set(msg)
+        show_toast(self, msg, kind="success")
         self.refresh()

@@ -90,10 +90,12 @@ class ThemedButton(tk.Frame):
         self._command = command
         self._enabled = True
         self._variant = variant
+        self._hover_job: str | None = None
         palette = self.VARIANTS.get(variant, self.VARIANTS["primary"])
         self._bg = palette["bg"]
         self._hover_bg = palette["hover"]
         self._fg = palette["fg"]
+        self._current_bg = self._bg
 
         parent_bg = master.cget("bg") if "bg" in master.keys() else COLORS["card"]
         super().__init__(
@@ -129,14 +131,41 @@ class ThemedButton(tk.Frame):
         self.bind("<FocusOut>", self._on_focus_out)
         self.bind("<Return>", self._on_key_activate)
         self.bind("<space>", self._on_key_activate)
+        self.bind("<Destroy>", lambda _e: self._cancel_hover_anim(), add="+")
+
+    def _cancel_hover_anim(self) -> None:
+        if self._hover_job is not None:
+            try:
+                self.after_cancel(self._hover_job)
+            except tk.TclError:
+                pass
+            self._hover_job = None
+
+    def _animate_bg(self, target_hex: str, step: int = 1, steps: int = 8) -> None:
+        self._cancel_hover_anim()
+        try:
+            if not self.winfo_exists():
+                return
+        except tk.TclError:
+            return
+        start_hex = self._current_bg.lstrip("#")
+        end_hex = target_hex.lstrip("#")
+        t = 1.0 - (1.0 - step / steps) ** 3
+        r1, g1, b1 = int(start_hex[0:2], 16), int(start_hex[2:4], 16), int(start_hex[4:6], 16)
+        r2, g2, b2 = int(end_hex[0:2], 16), int(end_hex[2:4], 16), int(end_hex[4:6], 16)
+        color = f"#{int(r1 + (r2 - r1) * t):02x}{int(g1 + (g2 - g1) * t):02x}{int(b1 + (b2 - b1) * t):02x}"
+        self._current_bg = color
+        self.label.configure(bg=color)
+        if step < steps:
+            self._hover_job = self.after(18, lambda: self._animate_bg(target_hex, step + 1, steps))
 
     def _on_enter(self, _event=None) -> None:
         if self._enabled:
-            self.label.configure(bg=self._hover_bg)
+            self._animate_bg(self._hover_bg)
 
     def _on_leave(self, _event=None) -> None:
         if self._enabled:
-            self.label.configure(bg=self._bg)
+            self._animate_bg(self._bg)
 
     def _on_focus_in(self, _event=None) -> None:
         self.configure(highlightbackground=COLORS["accent"])
@@ -162,11 +191,13 @@ class ThemedButton(tk.Frame):
 
     def set_variant(self, variant: str) -> None:
         """Switch button visual variant (e.g. 'sidebar' <-> 'sidebar_active')."""
+        self._cancel_hover_anim()
         self._variant = variant
         palette = self.VARIANTS.get(variant, self.VARIANTS["primary"])
         self._bg = palette["bg"]
         self._hover_bg = palette["hover"]
         self._fg = palette["fg"]
+        self._current_bg = self._bg
         if self._enabled:
             self.label.configure(bg=self._bg, fg=self._fg)
 

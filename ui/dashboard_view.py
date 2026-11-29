@@ -18,6 +18,7 @@ from theme import (
     SPACING,
     ThemedButton,
 )
+from ui.animations import AnimationTracker, animate_progress, count_up_var
 from ui.scroll_helper import enable_scrolling
 from ui.table_helper import create_table, populate_table
 
@@ -28,6 +29,8 @@ class DashboardView(tk.Frame):
     def __init__(self, master: tk.Misc):
         super().__init__(master, bg=COLORS["bg"])
         self._category_data: list[dict] = []
+        self._chart_progress = 1.0
+        self.anim = AnimationTracker(self)
         self._build_scrollable_shell()
         self._build_content()
         self.refresh()
@@ -186,7 +189,7 @@ class DashboardView(tk.Frame):
             chart_card, bg=COLORS["card"], height=210, highlightthickness=0
         )
         self.chart_canvas.pack(fill="both", expand=True)
-        self.chart_canvas.bind("<Configure>", lambda _e: self._draw_chart())
+        self.chart_canvas.bind("<Configure>", lambda _e: self._draw_chart(self._chart_progress))
 
         # Recent 10 transactions card
         tx_card = tk.Frame(
@@ -221,31 +224,42 @@ class DashboardView(tk.Frame):
         tx_wrap.pack(fill="both", expand=True)
 
     def refresh(self) -> None:
+        self.anim.cancel_all()
         ok, data = get_dashboard_summary()
         if not ok:
             messagebox.showerror("Database Error", data, parent=self)
             return
 
         kpis = data["kpis"]
-        self.kpi_vars["total_products"].set(str(kpis["total_products"]))
-        self.kpi_vars["total_units"].set(str(int(kpis["total_units"])))
-        self.kpi_vars["total_value"].set(f"{float(kpis['total_value']):,.2f}")
-        self.kpi_vars["low_stock_count"].set(str(int(kpis["low_stock_count"])))
+        count_up_var(self.anim, self.kpi_vars["total_products"], float(kpis["total_products"]))
+        count_up_var(self.anim, self.kpi_vars["total_units"], float(kpis["total_units"]))
+        count_up_var(
+            self.anim, self.kpi_vars["total_value"], float(kpis["total_value"]), is_currency=True
+        )
+        count_up_var(self.anim, self.kpi_vars["low_stock_count"], float(kpis["low_stock_count"]))
 
         # Populate low-stock items with color + text status
         for item in self.low_tree.get_children():
             self.low_tree.delete(item)
-        for row in data["low_stock_items"]:
-            qty = int(row["quantity"])
-            reorder = int(row["reorder_level"])
-            status_text, _ = get_stock_status(qty, reorder)
-            tag = "status_out" if qty <= 0 else "status_low"
-            self.low_tree.insert(
-                "",
-                "end",
-                values=(row["sku"], row["name"], qty, reorder, status_text),
-                tags=(tag,),
-            )
+        low_empty_lbl = getattr(self.low_tree, "_empty_label", None)
+        if not data["low_stock_items"]:
+            if low_empty_lbl is not None:
+                low_empty_lbl.configure(text="All active products are sufficiently stocked.")
+                low_empty_lbl.place(relx=0.5, rely=0.5, anchor="center")
+        else:
+            if low_empty_lbl is not None:
+                low_empty_lbl.place_forget()
+            for row in data["low_stock_items"]:
+                qty = int(row["quantity"])
+                reorder = int(row["reorder_level"])
+                status_text, _ = get_stock_status(qty, reorder)
+                tag = "status_out" if qty <= 0 else "status_low"
+                self.low_tree.insert(
+                    "",
+                    "end",
+                    values=(row["sku"], row["name"], qty, reorder, status_text),
+                    tags=(tag,),
+                )
 
         # Populate recent 10 transactions
         tx_rows = []
@@ -256,13 +270,19 @@ class DashboardView(tk.Frame):
             tx_rows.append(
                 (str(r["created_at"]), r["sku"], prod_name, r["type"], r["quantity"], r["user_name"])
             )
-        populate_table(self.tx_tree, tx_rows)
+        populate_table(self.tx_tree, tx_rows, empty_message="No stock transactions recorded yet.")
 
         self._category_data = data["category_stock"]
-        self._draw_chart()
+        animate_progress(
+            self.anim,
+            lambda p: self._draw_chart(progress=p),
+            duration_ms=300,
+            steps=14,
+        )
 
-    def _draw_chart(self) -> None:
+    def _draw_chart(self, progress: float = 1.0) -> None:
         """Draw a clean horizontal bar chart of stock units by category on tk.Canvas."""
+        self._chart_progress = progress
         c = self.chart_canvas
         c.delete("all")
         width = c.winfo_width()
@@ -322,8 +342,8 @@ class DashboardView(tk.Frame):
                 outline="",
             )
 
-            # Filled bar
-            fill_w = int((units / max_units) * bar_area_w) if units > 0 else 0
+            # Filled bar (animated with progress 0.0 -> 1.0)
+            fill_w = int((units / max_units) * bar_area_w * progress) if units > 0 else 0
             if fill_w > 0:
                 bar_color = COLORS["primary"] if i % 2 == 0 else COLORS["accent"]
                 c.create_rectangle(

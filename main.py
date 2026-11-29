@@ -9,6 +9,7 @@ import tkinter as tk
 from config import APP_NAME
 from db import test_connection
 from theme import apply_theme
+from ui.animations import fade_in_window
 from ui.auth_view import AuthView
 from ui.main_shell import MainShell
 
@@ -71,6 +72,7 @@ class StockFlowApp:
 def launch_app() -> None:
     root = tk.Tk()
     StockFlowApp(root)
+    fade_in_window(root)
     root.mainloop()
 
 

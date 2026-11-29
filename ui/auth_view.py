@@ -200,9 +200,11 @@ class AuthView(tk.Frame):
         go_signup.pack(side="left", padx=(SPACING["xs"], 0))
         go_signup.bind("<Button-1>", lambda _e: self.slide_to("signup"))
 
-        # Enter key support
+        # Enter & Escape key support
         self.login_user_entry.bind("<Return>", lambda _e: self._handle_login())
         self.login_pw_entry.bind("<Return>", lambda _e: self._handle_login())
+        self.login_user_entry.bind("<Escape>", lambda _e: self._clear_login())
+        self.login_pw_entry.bind("<Escape>", lambda _e: self._clear_login())
 
     def _build_signup_form(self) -> None:
         wrap = tk.Frame(self.signup_frame, bg=COLORS["card"], padx=SPACING["xl"], pady=SPACING["lg"])
@@ -326,7 +328,7 @@ class AuthView(tk.Frame):
         go_login.pack(side="left", padx=(SPACING["xs"], 0))
         go_login.bind("<Button-1>", lambda _e: self.slide_to("login"))
 
-        # Enter key support
+        # Enter & Escape key support
         for entry in (
             self.signup_name_entry,
             self.signup_user_entry,
@@ -334,6 +336,19 @@ class AuthView(tk.Frame):
             self.signup_confirm_entry,
         ):
             entry.bind("<Return>", lambda _e: self._handle_signup())
+            entry.bind("<Escape>", lambda _e: self._clear_signup())
+
+    def _clear_login(self) -> None:
+        self.login_user_var.set("")
+        self.login_pw_var.set("")
+        self.login_error_var.set("")
+
+    def _clear_signup(self) -> None:
+        self.signup_name_var.set("")
+        self.signup_user_var.set("")
+        self.signup_pw_var.set("")
+        self.signup_confirm_var.set("")
+        self.signup_error_var.set("")
 
     def _toggle_login_password(self) -> None:
         self.login_show_pw = not self.login_show_pw
