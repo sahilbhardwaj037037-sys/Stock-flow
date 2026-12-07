@@ -50,7 +50,23 @@ OGSTOCKFLOW/
 
 ---
 
-## Setup Instructions
+## Mac App (Pre-built Release)
+
+A standalone macOS app bundle (`StockFlow-macOS-arm64-v1.1.0.zip`) is available on the **GitHub Releases** page.
+
+- **Supported Macs:** Apple Silicon (**`arm64`** — M1, M2, M3, M4 series) running macOS. *(Intel `x86_64` Macs can run from source using the macOS Setup steps below, or build locally with `./build_mac_app.sh`.)*
+- **Prerequisite:** **MySQL Server 8.0+** must already be installed and running on your Mac (`localhost:3306`).
+- **How to Download & Install:**
+  1. Download `StockFlow-macOS-arm64-v1.1.0.zip` from the GitHub Release assets.
+  2. Double-click the `.zip` file to extract **`Stock Flow.app`** (optionally drag it into your `Applications` folder).
+- **Opening an Unsigned App on macOS (Gatekeeper):**
+  1. **Right-click** (or Control-click) **`Stock Flow.app`** and choose **Open** (do not double-click on the first launch).
+  2. In the macOS security prompt, click **Open** to allow it to run.
+- **First-Run Setup:** On first launch, enter your MySQL host, port, user, password, and database name (`stockflow_db`) and click **Test Connection**. Stock Flow will automatically create the database and tables and save your settings to `~/Library/Application Support/StockFlow/config.json`.
+
+---
+
+## Setup Instructions (Run from Source)
 
 ### Prerequisites
 - **Python 3.10+** (includes Tkinter; on macOS, download from [python.org](https://www.python.org/downloads/) or install via Homebrew; on Windows, check **"Add python.exe to PATH"** during installation).

@@ -1,42 +1,50 @@
 """
 Cross-platform database initializer for Stock Flow.
 Creates the database, tables, constraints, and sample data from schema.sql
-using mysql-connector-python and config.py.
+using mysql-connector-python.
 Safe to run multiple times: never drops or overwrites existing data.
 """
 
-from pathlib import Path
 import sys
 
 import mysql.connector
 from mysql.connector import Error
 
+from app_paths import resource_path
+from config_manager import get_db_config, has_configured_source
 
-def load_config():
-    try:
-        from config import DB_CONFIG
-        return DB_CONFIG
-    except ImportError:
-        print(
-            "[ERROR] config.py not found.\n"
-            "Copy config.example.py to config.py and set your MySQL password first."
+
+def format_mysql_error(err: Error, db_config: dict) -> str:
+    """Return a clear, beginner-friendly message for common MySQL errors."""
+    errno = getattr(err, "errno", None)
+    host = db_config.get("host", "localhost")
+    port = db_config.get("port", 3306)
+    if errno in (2002, 2003, 2005):
+        return (
+            f"Cannot connect to MySQL at {host}:{port}. "
+            "Please make sure MySQL Server is installed and running."
         )
-        sys.exit(1)
+    if errno == 1045:
+        return "MySQL access denied. Please check your username and password."
+    return f"MySQL error: {err.msg}"
 
 
-def run_setup() -> int:
-    db_config = load_config()
-    schema_path = Path(__file__).resolve().parent / "schema.sql"
+def ensure_database_ready(db_config: dict | None = None) -> tuple[bool, str]:
+    """
+    Connect to MySQL and ensure the target database and tables exist.
+    Uses IF NOT EXISTS and INSERT IGNORE so existing data is never overwritten.
+    Returns (True, message) or (False, friendly_error).
+    """
+    cfg = dict(db_config) if db_config is not None else get_db_config()
+    schema_path = resource_path("schema.sql")
     if not schema_path.is_file():
-        print(f"[ERROR] schema.sql not found at: {schema_path}")
-        return 1
+        return False, f"Bundled schema.sql not found at: {schema_path}"
 
     sql_text = schema_path.read_text(encoding="utf-8")
-    target_db = db_config.get("database", "stockflow_db")
+    target_db = cfg.get("database", "stockflow_db")
     if target_db != "stockflow_db":
         sql_text = sql_text.replace("stockflow_db", target_db)
 
-    # Strip '--' comment lines and split into individual SQL statements
     lines = [
         line for line in sql_text.splitlines() if not line.strip().startswith("--")
     ]
@@ -46,25 +54,38 @@ def run_setup() -> int:
     cursor = None
     try:
         conn = mysql.connector.connect(
-            host=db_config["host"],
-            port=db_config.get("port", 3306),
-            user=db_config["user"],
-            password=db_config["password"],
+            host=cfg["host"],
+            port=int(cfg.get("port", 3306)),
+            user=cfg["user"],
+            password=cfg["password"],
+            connection_timeout=5,
         )
         cursor = conn.cursor()
         for stmt in statements:
             cursor.execute(stmt)
         conn.commit()
-        print(f"[OK] Database '{target_db}' and tables are ready.")
-        return 0
+        return True, f"Database '{target_db}' and tables are ready."
     except Error as err:
-        print(f"[ERROR] MySQL setup failed: {err.msg}")
-        return 1
+        return False, format_mysql_error(err, cfg)
     finally:
         if cursor is not None:
             cursor.close()
         if conn is not None and conn.is_connected():
             conn.close()
+
+
+def run_setup() -> int:
+    if not has_configured_source():
+        print(
+            "[ERROR] config.py not found.\n"
+            "Copy config.example.py to config.py and set your MySQL password first."
+        )
+        return 1
+
+    ok, msg = ensure_database_ready()
+    prefix = "[OK]" if ok else "[ERROR]"
+    print(f"{prefix} {msg}")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

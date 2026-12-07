@@ -1,7 +1,14 @@
 .venv/
+.venv-build/
+build/
+dist/
+*.spec
+*.icns
 __pycache__/
 *.pyc
 .DS_Store
 .env
 config.py
+config.json
 *.csv
+StockFlow_Database_And_Code_Architecture.pdf

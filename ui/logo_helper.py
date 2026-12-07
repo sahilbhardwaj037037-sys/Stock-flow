@@ -3,11 +3,11 @@ Logo loading and rounded-badge Canvas helper for Stock Flow.
 Uses relative paths from the project root and safely returns None if missing.
 """
 
-from pathlib import Path
 import tkinter as tk
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-ICONS_DIR = PROJECT_ROOT / "assets" / "icons"
+from app_paths import resource_path
+
+ICONS_DIR = resource_path("assets/icons")
 
 
 def load_logo_image(filename: str, fallback: str | None = None) -> tk.PhotoImage | None:

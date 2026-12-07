@@ -6,7 +6,8 @@ Provides connection management, parameterized queries, and transaction support.
 import mysql.connector
 from mysql.connector import Error
 
-from config import DB_CONFIG
+from config_manager import get_db_config
+from setup_database import format_mysql_error
 
 
 class DatabaseError(Exception):
@@ -14,14 +15,13 @@ class DatabaseError(Exception):
 
 
 def get_connection():
-    """Create and return a new MySQL connection using DB_CONFIG."""
+    """Create and return a new MySQL connection using active DB config."""
+    cfg = get_db_config()
     try:
-        conn = mysql.connector.connect(**DB_CONFIG)
+        conn = mysql.connector.connect(connection_timeout=5, **cfg)
         return conn
     except Error as err:
-        raise DatabaseError(
-            f"Unable to connect to MySQL ({DB_CONFIG['database']}): {err.msg}"
-        ) from err
+        raise DatabaseError(format_mysql_error(err, cfg)) from err
 
 
 def test_connection():
@@ -29,11 +29,12 @@ def test_connection():
     Test the database connection without raising an exception.
     Returns (True, message) on success or (False, friendly_error) on failure.
     """
+    cfg = get_db_config()
     conn = None
     try:
         conn = get_connection()
         if conn.is_connected():
-            return True, f"Connected to '{DB_CONFIG['database']}' successfully."
+            return True, f"Connected to '{cfg['database']}' successfully."
         return False, "Connection could not be established."
     except DatabaseError as err:
         return False, str(err)
